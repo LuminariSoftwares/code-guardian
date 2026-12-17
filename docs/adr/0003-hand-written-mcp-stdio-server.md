@@ -27,7 +27,8 @@ reference.
 ## Consequences
 
 - `pip install code-guardian-mcp` still installs nothing else, and the server imports nothing outside the package.
-- Protocol changes are this project's job. The server speaks protocol `2024-11-05`, stdio only, and returns tool
+- Protocol changes are this project's job. The server speaks protocols `2024-11-05` to `2025-11-25` after an `initialize` handshake and the stateless
+  `2026-07-28` revision (with `server/discover`), stdio only, and returns tool
   output as JSON text rather than `structuredContent`.
 - The protocol is tested over real stdio (`tests/test_mcp.py`, `tests/test_tool_annotations.py`) and by the module's
   own `--selftest`, and the built wheel's server is exercised in CI.

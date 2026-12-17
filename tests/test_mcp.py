@@ -71,10 +71,10 @@ def raw_talk(cmd, lines):
 
 
 def test_an_unknown_method_is_method_not_found():
-    """A client of the stateless MCP revision probes for methods this server does not have; it must get -32601 so
-    it can fall back, not silence."""
+    """A client probes for methods this server does not have; it must get -32601, not silence. (`server/discover`
+    is answered: see tests/test_mcp_versions.py.)"""
     lines = [json.dumps(INIT)] + [json.dumps({"jsonrpc": "2.0", "id": i, "method": m}) for i, m in
-                                  enumerate(("server/discover", "resources/list", "prompts/list", "ping"), 2)]
+                                  enumerate(("completion/complete", "resources/list", "prompts/list", "ping"), 2)]
     out, r = raw_talk(["-m", "code_guardian.mcp_server"], lines)
     assert len(out) == 5, r.stdout + r.stderr
     for reply in out[1:4]:

@@ -91,7 +91,8 @@ free, MIT-licensed guardians, each answering one question about a local setup fr
 
 Install it as **`code-guardian-mcp`**; `code-guardian` on PyPI is an unrelated project by someone else. You get a
 CLI, a GitHub Action, a pre-commit hook and an MCP server. The MCP side is a hand-written stdio server speaking
-**MCP protocol 2024-11-05** — no SDK, no dependencies (see
+**MCP protocol 2024-11-05 to 2026-07-28** (it answers the version the client asks for, and `server/discover`) — no
+SDK, no dependencies (see
 [ADR 0003](docs/adr/0003-hand-written-mcp-stdio-server.md)) — and it is **stdio only**: to reach it over a network,
 put an authenticating proxy in front of it rather than exposing the process. **One maintainer, best effort**: issues
 and pull requests get a reply when evenings allow, and there is no paid support
@@ -435,7 +436,7 @@ Key design decisions, each with its trade-off (full records in [docs/adr](docs/a
 |---|---|---|
 | [Static analysis only, standard library only](docs/adr/0001-static-analysis-stdlib-only.md) | scanning a repo you do not trust must not run it; nothing to install or audit | cannot see runtime behaviour; Python in depth, JavaScript and TypeScript at token level only |
 | [Fixed weights, no model in the score](docs/adr/0002-deterministic-fixed-weight-scoring.md) | same repo, same version, same grade; a CI gate needs that | weights are judgement calls, published and calibrated rather than learned |
-| [Hand-written MCP stdio server](docs/adr/0003-hand-written-mcp-stdio-server.md) | keeps the zero-dependency install; five read-only tools need little protocol | follows the protocol by hand; only stdio, protocol `2024-11-05` |
+| [Hand-written MCP stdio server](docs/adr/0003-hand-written-mcp-stdio-server.md) | keeps the zero-dependency install; five read-only tools need little protocol | follows the protocol by hand; only stdio, protocols `2024-11-05` to `2026-07-28` |
 | [Scan status and exit code 3](docs/adr/0004-scan-status-and-exit-code-3.md) | a crashed or skipped check must not read as a clean A | one more exit code and status for callers to handle |
 | [Line-number-free fingerprints](docs/adr/0005-line-free-finding-fingerprints.md) | moving code is not a change; baseline and diff stay stable | editing a flagged line makes it "new" |
 | [Offline package list, opt-in PyPI](docs/adr/0006-offline-known-packages-list.md) | a scan never touches the network and is reproducible | offline, an unknown name is only INFO; `--online` is not reproducible |
@@ -1083,8 +1084,14 @@ app:
 
 A tool error (a missing `path`, a bad `top`) comes back as a tool result with `isError: true` and a one-line message,
 never as a crash of the server. A protocol error is a JSON-RPC error and the server keeps reading: unparseable text
-is `-32700`, a line that is valid JSON but not an object is `-32600`, and an unknown method is `-32601` (so a client
-probing for methods this server does not have, `server/discover` for instance, can fall back). Replies are compact
+is `-32700`, a line that is valid JSON but not an object is `-32600`, an unknown method is `-32601` and an unknown
+tool name is `-32602`.
+
+**Protocol versions.** Clients that open with `initialize` (protocol `2024-11-05` to `2025-11-25`) get the version
+they asked for, or `2025-11-25` when they asked for one the server does not speak. Clients of the stateless
+`2026-07-28` revision need no handshake: `server/discover` lists the supported versions, each request names its
+version in `_meta`, every result carries `resultType` and the server's name and version, and a version the server
+does not speak is answered with `-32022` and the list it does. Replies are compact
 JSON — no indentation, because a model reads them. The MCP tools do not expose the CLI's `--online` or `--history`;
 use the CLI for those.
 
