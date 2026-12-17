@@ -9,7 +9,14 @@ import json
 import os
 import sys
 
-PROTOCOL = "2024-11-05"
+# Dual-era: legacy clients open with `initialize` and get the version they asked for when it is listed here (else the
+# newest); modern clients (2026-07-28) send the version in every request's _meta and are served statelessly.
+MODERN_VERSIONS = ("2026-07-28",)
+LEGACY_VERSIONS = ("2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05")  # newest first: the fallback answer
+SUPPORTED_VERSIONS = MODERN_VERSIONS + LEGACY_VERSIONS
+PROTOCOL = LEGACY_VERSIONS[0]
+META = "io.modelcontextprotocol/"
+LIST_TTL_MS = 3600000  # the tool list only changes with a new release
 SERVER_NAME = "code-guardian"
 VERSION = "0.7.1"  # keep equal to code_guardian.__version__ and pyproject.toml (this module stays package-free)
 _PATH = {"type": "string", "minLength": 1,
@@ -111,22 +118,38 @@ def handle(msg, tools):
         return None
     method = msg["method"]
     rid = msg["id"]
+    params = msg.get("params")
+    meta = params.get("_meta") if isinstance(params, dict) else None
+    asked = meta.get(META + "protocolVersion") if isinstance(meta, dict) else None
+    if asked is not None and asked not in SUPPORTED_VERSIONS:
+        return {"jsonrpc": "2.0", "id": rid, "error": {"code": -32022, "message": "Unsupported protocol version",
+                                                       "data": {"supported": list(SUPPORTED_VERSIONS),
+                                                                "requested": asked}}}
+    modern = asked in MODERN_VERSIONS
+    server_info = {"name": SERVER_NAME, "version": VERSION}
     if method == "initialize":
-        result = {"protocolVersion": PROTOCOL, "capabilities": {"tools": {}},
-                  "serverInfo": {"name": SERVER_NAME, "version": VERSION}}
+        want = params.get("protocolVersion") if isinstance(params, dict) else None
+        result = {"protocolVersion": want if want in LEGACY_VERSIONS else PROTOCOL, "capabilities": {"tools": {}},
+                  "serverInfo": server_info}
+    elif method == "server/discover":
+        result = {"resultType": "complete", "supportedVersions": list(SUPPORTED_VERSIONS),
+                  "capabilities": {"tools": {}}, "_meta": {META + "serverInfo": server_info},
+                  "ttlMs": LIST_TTL_MS, "cacheScope": "public"}
     elif method == "tools/list":
         result = {"tools": TOOL_SPECS}
+        if modern:
+            result.update(ttlMs=LIST_TTL_MS, cacheScope="public")
     elif method == "ping":
         result = {}
     elif method == "tools/call":
-        params = msg.get("params") or {}
+        params = params or {}
         args = (params.get("arguments") or {}) if isinstance(params, dict) else None
         if not isinstance(args, dict):
             return {"jsonrpc": "2.0", "id": rid,
                     "error": {"code": -32602, "message": "invalid params: params and arguments must be objects"}}
         name = params.get("name")
         if name not in tools:
-            result = _text_result("unknown tool: %s" % name, True)
+            return {"jsonrpc": "2.0", "id": rid, "error": {"code": -32602, "message": "unknown tool: %s" % name}}
         else:
             try:
                 out = tools[name](args)
@@ -137,6 +160,9 @@ def handle(msg, tools):
                 result = _text_result(json.dumps(out, separators=(",", ":"), default=str), False)
     else:
         return {"jsonrpc": "2.0", "id": rid, "error": {"code": -32601, "message": "method not found: %s" % method}}
+    if modern:  # every 2026-07-28 result says it is final and names the server
+        result.setdefault("resultType", "complete")
+        result.setdefault("_meta", {})[META + "serverInfo"] = server_info
     return {"jsonrpc": "2.0", "id": rid, "result": result}
 
 
@@ -273,7 +299,12 @@ def _selftest():
         ("plan_top", body("plan", {"path": here})["top"] == 10 and call("plan", {"path": here, "top": 0})[0] is True),
         ("notification_silent", handle({"jsonrpc": "2.0", "method": "notifications/initialized"}, tools) is None),
         ("unknown_method", all(handle(req(3, m), tools)["error"]["code"] == -32601
-                               for m in ("resources/list", "server/discover", "prompts/list"))),
+                               for m in ("resources/list", "prompts/list"))),
+        ("discover", handle(req(4, "server/discover"), tools)["result"]["supportedVersions"][0] == MODERN_VERSIONS[0]),
+        ("version_echo", handle(req(5, "initialize", {"protocolVersion": "2025-06-18"}), tools)["result"]["protocolVersion"]
+         == "2025-06-18"),
+        ("bad_version", handle(req(6, "tools/list", {"_meta": {META + "protocolVersion": "1900-01-01"}}), tools)
+         ["error"]["code"] == -32022),
         ("not_an_object", all(handle(m, tools) == {"jsonrpc": "2.0", "id": None,
                                                    "error": {"code": -32600, "message": "invalid request: not a JSON object"}}
                               for m in ([1, 2], "hello", 3, None))),
@@ -284,7 +315,8 @@ def _selftest():
         ("missing_path_is_error", call("scan", {"path": os.path.join(here, "no-such-dir")})[0] is True),
         ("path_required", call("orphans", {})[0] is True),
         ("explain_sets_flag", body("explain", {"path": here})["scores"]["grade"] == "A" and calls[-1][2] is True),
-        ("unknown_tool", call("delete_everything", {}) == (True, "unknown tool: delete_everything")),
+        ("unknown_tool", handle(req(9, "tools/call", {"name": "delete_everything", "arguments": {}}), tools)
+         ["error"] == {"code": -32602, "message": "unknown tool: delete_everything"}),
         ("serve_lines", serve(['{"jsonrpc":"2.0","id":1,"method":"ping"}', "", "nope"], [].append, tools) == 2),
         ("annotations", all(t["annotations"]["readOnlyHint"] and not t["annotations"]["destructiveHint"] for t in TOOL_SPECS)
          and [t["annotations"]["openWorldHint"] for t in TOOL_SPECS] == [False, False, False, False, True]),

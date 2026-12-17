@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- **MCP: every protocol version from 2024-11-05 to 2026-07-28.** `initialize` now answers the version the client
+  asked for when the server speaks it (else `2025-11-25`); before, it always answered `2024-11-05`. The stateless
+  `2026-07-28` revision is served too: `server/discover` lists the versions, capabilities and server identity
+  (before, it was `-32601`), each request's `_meta` version is checked (`-32022` with the supported list when the
+  server does not speak it), and modern results carry `resultType` and the server's name and version. An unknown tool
+  name is now a JSON-RPC `-32602` error instead of a tool result with `isError`.
 - **README correction: skipped files are not secret-scanned.** The README said binary files, symlinks and large non-source files "are only ever secret-scanned". They are skipped by the file walk and never read: a key inside a binary file is not reported. The sentence now says so, and names the 2 MB size limit and the `files.skipped` count. No behaviour change.
 
 ## code-guardian-mcp 0.7.1 (2026-11-11)
