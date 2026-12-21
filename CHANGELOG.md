@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- **`code-guardian change BEFORE AFTER`.** What one change did, file by file: defs added, removed, changed and with a new signature, imports, top-level statements, line counts, and what the change introduced (`change.unused_def`, `change.unused_import`, `change.unreachable`, `change.todo_stub`, `change.commented_code`; GDScript also `change.dangerous_call`). Python in full, JavaScript / TypeScript at function-and-import level, GDScript line by line. `--json`, `--allow FILE` (everything touched that the allow file does not name is listed). Always exits 0. Scan scores, the MCP tools and the goldens are unchanged.
+- **`code-guardian redact [FILE ...]`.** Prints the text with keys, secrets and email addresses masked (strict redaction), from files or stdin.
+- **Godot release keystore passwords.** `keystore/release_password="..."` in `export_presets.cfg` is now a password-like literal (`secret.key`); before, `_password` hid it from the pattern. The debug keystore password is not reported.
 - **README correction: skipped files are not secret-scanned.** The README said binary files, symlinks and large non-source files "are only ever secret-scanned". They are skipped by the file walk and never read: a key inside a binary file is not reported. The sentence now says so, and names the 2 MB size limit and the `files.skipped` count. No behaviour change.
 
 ## code-guardian-mcp 0.7.1 (2026-11-11)

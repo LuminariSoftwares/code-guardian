@@ -870,6 +870,35 @@ repos:
       # - id: code-guardian-new
 ```
 
+## What one change did: `change` and `redact`
+
+`code-guardian change BEFORE AFTER [--json] [--allow FILE]` compares two files or two folders, file by file, and says
+what the change did: which functions and classes were added, removed or changed (and which changed their signature),
+which imports came and went, which top-level statements changed, and line counts. It also lists what the change
+itself introduced. Pure and read-only: it runs nothing and always exits 0, because it is a report, not a verdict.
+
+- **Python** is read in full with `ast`. **JavaScript / TypeScript** is read at function-and-import level from the same
+  lexer the scan uses. **GDScript (`.gd`)** is read line by line: `func`, `extends`, `class_name`, `preload` /
+  `load` targets, `const`, `var` (with `@export` / `@onready`), `signal`, `enum` and inner `class`. Any other file
+  gets line counts only.
+- **`--allow FILE`** is a JSON object `{"defs": [...], "constants": [...], "imports": [...], "files": [...]}`. With
+  it, everything the change touched that the object does not name is listed under `allow.outside`.
+- **`code-guardian redact [FILE ...]`** prints the text (stdin when no file is given) with API-key shapes, AWS
+  secrets, private-key blocks, email addresses and long high-entropy tokens masked: the same redaction every report
+  goes through.
+
+What a change can introduce (these codes appear only in `change` output; `scan` never reports them and they are not
+scored):
+
+| code | what it means |
+|---|---|
+| `change.unused_def` | a top-level def or class the change added that nothing in the file names (GDScript: not for names starting with `_`, a `class_name` file or an autoload, which other files can call) |
+| `change.unused_import` | an import the change added that nothing in the file uses (GDScript: a `const` preload) |
+| `change.unreachable` | a statement the change added after a `return`, `raise`, `continue` or `break` in the same block |
+| `change.todo_stub` | a function the change added whose body is only `pass`, `...` or `raise NotImplementedError`, or a new TODO / FIXME / XXX comment |
+| `change.commented_code` | a comment the change added that reads as a code statement |
+| `change.dangerous_call` | GDScript only: a call the change added to `OS.execute`, `OS.create_process`, `OS.shell_open` or `JavaScriptBridge.eval`, a `load` / `preload` of a path that is not a literal, or a `FileAccess` write or `DirAccess` remove, rename, make_dir or copy outside `user://` |
+
 ## Repo intake: a first look at a repository you do not trust
 
 `scan` grades a codebase you mean to use. `intake` is the question before that, for a repository you just found:
