@@ -102,7 +102,8 @@ def test_commented_code(tmp_path):
 
 
 def test_allow_outside(tmp_path):
-    b, a = pair(tmp_path, "m.py", "A = 1\n", "A = 2\n\n\ndef f():\n    return A\n\n\nprint(f)\n")
+    # A bare top-level statement (print(f)) would be its own `constant` entry, so this change adds none.
+    b, a = pair(tmp_path, "m.py", "A = 1\n", "A = 2\n\n\ndef f():\n    return A\n")
     allow = tmp_path / "allow.json"
     allow.write_text(json.dumps({"defs": [], "constants": ["A"], "imports": [], "files": ["m.py"]}), encoding="utf-8")
     p = run("change", str(b), str(a), "--json", "--allow", str(allow))
