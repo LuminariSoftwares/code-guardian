@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## code-guardian-mcp 0.8.0 (2026-12-21)
 
 - **`code-guardian change BEFORE AFTER`.** What one change did, file by file: defs added, removed, changed and with a new signature, imports, top-level statements, line counts, and what the change introduced (`change.unused_def`, `change.unused_import`, `change.unreachable`, `change.todo_stub`, `change.commented_code`; GDScript also `change.dangerous_call`). Python in full, JavaScript / TypeScript at function-and-import level, GDScript line by line. `--json`, `--allow FILE` (everything touched that the allow file does not name is listed). Always exits 0. Scan scores, the MCP tools and the goldens are unchanged.
 - **`code-guardian redact [FILE ...]`.** Prints the text with keys, secrets and email addresses masked (strict redaction), from files or stdin.
