@@ -42,7 +42,7 @@ C2_CODES = {"exec.dynamic", "exec.shell", "deser.unsafe", "net.egress", "net.bin
 GENERATED_CHECKS = ["secret.key", "obfuscation", "exec.dynamic"]
 DELTA_ALLOWED = {"files.other", "other_languages", "coverage.other_source", "coverage.other_source_files",
                  "coverage.analysed", "outcomes", "findings", "egress", "dimensions.safe.checks"}
-UNCHANGED_LF_MD5 = {"code_guardian/scanners.py": "b7012b49f8b94b43c90246aa630c4773",
+UNCHANGED_LF_MD5 = {"code_guardian/scanners.py": "4e43c3086ddcb3feb486338b63461671",  # P239 S3d: keystore/release_password
                     "code_guardian/works.py": "689717efa537e72b1bc43ec258cd496e",
                     "tests/test_p76_s1_acceptance.py": "d33c19491d77acdca858b9e1c9c3bff7",
                     "tests/test_p76_s2_acceptance.py": "6a2c930d1263a7d45f3e6f8de2e44696",

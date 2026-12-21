@@ -10,6 +10,8 @@
     code-guardian intake PATH [--json | --sarif] [--bad-hashes FILE] [--stars OWNER/REPO] [--fail-on LEVEL]   # first look at an untrusted repo
     code-guardian init [PATH] [--force]
     code-guardian ui [PATH] [--port N] [--no-browser] [--selftest]   # the local page, on 127.0.0.1 only
+    code-guardian change BEFORE AFTER [--json] [--allow FILE]   # what one change did, file by file (always exit 0)
+    code-guardian redact [FILE ...]        # the text with keys, secrets and emails masked (stdin when no FILE)
     code-guardian mcp                      # the MCP server on stdio (same as code-guardian-mcp)
 
 Exit codes: 0 nothing at or above --fail-on (default FAIL); 1 findings at or above it; 2 usage or parse error;
@@ -101,6 +103,8 @@ def _parser():
                    help="port to listen on (default: 8765, or the next free port up to 8775, then any free port)")
     u.add_argument("--no-browser", action="store_true", help="print the link but do not open a browser")
     u.add_argument("--selftest", action="store_true", help="run the ui module's own checks and exit")
+    from . import change as _change   # P239 S3a: the change and redact commands
+    _change.add_parsers(sub)
     return p
 
 
@@ -154,6 +158,9 @@ def main(argv=None):
     if argv[:1] == ["--selftest"]:
         return selftest()
     args = _parser().parse_args(argv)
+    from . import change as _change   # P239 S3a
+    if args.command in ("change", "redact"):
+        return _change.dispatch(args)
     try:
         if args.command == "scan":
             if args.history_depth < 1:

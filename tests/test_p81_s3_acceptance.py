@@ -39,7 +39,7 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
 FIXTURES = HERE / "fixtures"
 UNCHANGED_LF_MD5 = {"code_guardian/works.py": "689717efa537e72b1bc43ec258cd496e",
-                    "code_guardian/scanners.py": "b7012b49f8b94b43c90246aa630c4773"}
+                    "code_guardian/scanners.py": "4e43c3086ddcb3feb486338b63461671"}  # P239 S3d: keystore/release_password
 FAILS_TO_LOAD = "file does not tokenise: it cannot be loaded"
 
 
