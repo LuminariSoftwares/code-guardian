@@ -217,8 +217,9 @@ SECRET_NAME = re.compile(r"(?i)(?:^|_)(?:password|passwd|pwd|passphrase|secret|a
                          r"private_?key|client_?secret|auth_?token|access_?token)$")
 # Any *_KEY / *_TOKEN name counts too, but only with a long, high-entropy value (CACHE_KEY = "users" is not a secret).
 SECRET_SUFFIX = re.compile(r"(?i)_(?:key|token)$")
-SECRET_TEXT = re.compile(r"(?i)\b(?:password|passwd|pwd|passphrase|secret|api_?key|client_?secret|auth_?token|"
-                         r"access_?token)\b[\"']?\s*[:=]\s*[\"']([^\"'\s]{4,})[\"']")
+# A Godot export_presets.cfg holds keystore/release_password="..." -- `_password` has no word boundary, so it is named (P239 S3d).
+SECRET_TEXT = re.compile(r"(?i)(?:\b|(?<=keystore/release_))(?:password|passwd|pwd|passphrase|secret|api_?key|client_?secret|"
+                         r"auth_?token|access_?token)\b[\"']?\s*[:=]\s*[\"']([^\"'\s]{4,})[\"']")
 _ENV_NAME = re.compile(r"[A-Z][A-Z0-9_]+")
 
 

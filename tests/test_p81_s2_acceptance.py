@@ -41,7 +41,7 @@ FIXTURES = HERE / "fixtures"
 FLAVOUR = {".js": "js", ".mjs": "js", ".cjs": "js", ".jsx": "jsx", ".ts": "ts", ".tsx": "tsx"}
 CODES = {"exec.dynamic", "exec.shell", "deser.unsafe", "net.egress", "net.bind_all", "tls.off", "obfuscation",
          "fs.outside", "privacy.pii_log", "dom.html_sink"}
-UNCHANGED_LF_MD5 = {"code_guardian/scanners.py": "b7012b49f8b94b43c90246aa630c4773",
+UNCHANGED_LF_MD5 = {"code_guardian/scanners.py": "4e43c3086ddcb3feb486338b63461671",  # P239 S3d: SECRET_TEXT reads keystore/release_password
                     "code_guardian/works.py": "689717efa537e72b1bc43ec258cd496e"}
 COPIED = {"SECRET_NAME", "SECRET_SUFFIX", "BLOB_MIN", "TOKEN_MIN", "TOKEN_ENTROPY", "_B64", "_HEX", "DEVICES", "URL",
           "RESERVED", "RESERVED_SUFFIXES", "LOCAL_SUFFIXES", "NAMESPACE_HOSTS", "_ALL_INTERFACES", "entropy",
