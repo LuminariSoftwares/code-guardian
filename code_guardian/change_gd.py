@@ -73,10 +73,6 @@ def indent(line: str) -> int:
     return count
 
 
-def _normalize(line: str) -> str:
-    return re.sub(r"\s+", " ", line).strip()
-
-
 def summarize(text: str | None) -> dict:
     if text is None:
         text = ""
@@ -173,19 +169,6 @@ def summarize(text: str | None) -> dict:
         "top_level_lines": top_level_lines,
         "class_name": class_name,
     }
-
-
-def _used_names(text: str) -> set:
-    """Return set of names used in the text (excluding inside comments)."""
-    if text is None:
-        return set()
-    text = text.replace("\r\n", "\n").replace("\r", "\n")
-    names = set()
-    for line in text.split("\n"):
-        code = code_part(line)
-        for m in IDENT_RE.finditer(code):
-            names.add(m.group(0))
-    return names
 
 
 def introduced(before: str | None, after: str | None, adds=(), autoload: bool = False) -> list:
@@ -471,3 +454,4 @@ def _selftest():
 
 if __name__ == "__main__":
     sys.exit(_selftest())
+
